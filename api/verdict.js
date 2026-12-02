@@ -76,6 +76,6 @@ export default async function handler(req, res) {
     return res.status(200).json(result);
   } catch (e) {
     console.error("verdict error", e);
-    return fail(res, 502, "SERV Reasoning did not return a verdict; try again", { detail: String(e?.message || e).slice(0, 200) });
+    return fail(res, 502, "the model did not return a verdict; try again", { detail: String(e?.message || e).slice(0, 200) });
   }
 }

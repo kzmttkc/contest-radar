@@ -60,17 +60,17 @@ test("prompt carries each page's text, capped", () => {
 
 test("checkRules reads pages in one browser session, closes it, and applies the model's reading", async () => {
   const calls = [];
-  const browser = { read: async (u) => (calls.push(`read ${u}`), "Rules. Submissions close 2026-11-30. Prize pool $3,000. ".repeat(10)), close: async () => (calls.push("close"), true) };
+  const browser = { read: async (u) => (calls.push(`read ${u}`), "Rules. Submissions close 2027-11-30. Prize pool $3,000. ".repeat(10)), close: async () => (calls.push("close"), true) };
   const session = {
     browser: async (m) => (calls.push(`open ${m}min`), browser),
-    chat: async () => ({ json: { choices: [{ message: { content: '{"i":0,"is_rules":true,"closed":false,"deadline":"2026-11-30","prizeUsd":3000,"restricted":null}' } }] } }),
+    chat: async () => ({ json: { choices: [{ message: { content: '{"i":0,"is_rules":true,"closed":false,"deadline":"2027-11-30","prizeUsd":3000,"restricted":null}' } }] } }),
   };
   const items = [{ source: "x", url: "https://x.com/a/status/1", title: "Contest", score: 40, deadline: null, payout_amount_usd: null, effort_score: 40, text_score: 10 }];
   const cands = [{ url: "https://x.com/a/status/1", text: "rules https://lu.ma/c1" }];
   const { checkRules } = await import("../lib/rules.js");
   const r = await checkRules(session, items, cands, { n: 3, resolve: async () => null });
   assert.deepEqual(calls, ["open 3min", "read https://lu.ma/c1", "close"]);
-  assert.equal(r.items[0].deadline, "2026-11-30");
+  assert.equal(r.items[0].deadline, "2027-11-30");
   assert.equal(r.items[0].payout_amount_usd, 3000);
   assert.equal(r.checked.length, 1);
 });
