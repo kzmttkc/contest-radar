@@ -156,7 +156,7 @@ export const LIMITS = [
   (p) => `Independent paying users: ${p.independent}. PROOF.md lists ${n(p.scanSales, "paid scan")}${p.independent === 0 && p.scanSales ? ", none of them from an independent buyer (PROOF.md marks each payer)" : ""}.`,
   (p) => `Paid calls in PROOF.md: ${p.paidCalls} (${p.paidUsd}) over ${n(p.days, "day")}. They are the agent's own daily runs and test runs buying data, not demand from users.`,
   () => "A personal scan sells for $0.01 and costs the agent about $0.014 in buy + Agent402 calls (README), so each sale loses money at launch price.",
-  () => "The spending cap is in-process (lib/spend.js), not a contract. Each serverless instance and each daily run has its own cap, and a restart resets it. The wallet float is kept small on purpose.",
+  () => "The spending cap is in-process (lib/spend.js), not a contract. Each daily run has its own cap, and each server process has its own model cap per clock hour, which a restart resets. The total across many serverless instances is not capped. The wallet float is kept small on purpose.",
   () => "The DeepSeek cost is a worst-case estimate made before the call, then the usage-based cost reported after it. DeepSeek bills off-chain, so those calls have no onchain receipt.",
   () => "The gate parser is regular expressions tested on 10 hand-written sample texts (test/gate.test.mjs). It has not been measured against a labelled set of real contests. Its region list knows about 50 place names, and anything else comes back unknown.",
   () => "Verdict tests use recorded or mocked model replies. This repo has no committed accuracy measurement of live verdicts.",
@@ -206,8 +206,8 @@ export function buildJudges({ readme = readFileSync("README.md", "utf8"), proof 
         return { kind: "test", label: `${p.test}:${line}`, name: p.name, href: `${REPO}/blob/main/${p.test}#L${line}` };
       }
       if (p.tx) {
-        const m = new RegExp(`\\((https://[^)\\s]*${p.tx})\\)`, "i").exec(proof) || new RegExp(`\\((https://[^)\\s]*${p.tx})\\)`, "i").exec(readme);
-        if (!m) throw new Error(`judges: tx ${p.tx} has no link in PROOF.md or README.md; never invent one`);
+        const m = new RegExp(`\\((https://[^)\\s]*${p.tx})\\)`, "i").exec(proof);
+        if (!m) throw new Error(`judges: tx ${p.tx} has no link in PROOF.md; never invent one`);
         return { kind: "tx", label: `${p.label} · ${p.tx.slice(0, 10)}…`, href: m[1], hash: p.tx };
       }
       if (p.latestAnchor) {

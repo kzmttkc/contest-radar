@@ -152,7 +152,7 @@ Every model call and every payment goes through one function, `charge()` in [`li
 | `LLM_PROVIDER` unset | Default for the Celo entry: the reading step is bought per call from Agent402 over x402. The verdict uses SERV Reasoning when `SERV_API_KEY` is set, otherwise DeepSeek. |
 | `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` | Model id (default `deepseek-chat`) and endpoint. |
 | `MAX_PER_RUN_ATOMIC` | Run budget in micro-USD (default $0.08, never above $0.10). |
-| `MODEL_MAX_PER_PROCESS_MICRO` | Model budget for one server process (default $1, never above $5). |
+| `MODEL_MAX_PER_HOUR_MICRO` | Model budget per server process per clock hour (default $1, never above $5). `/api/verdict` refuses before taking payment when it is used up. |
 
 ### Gate parser
 

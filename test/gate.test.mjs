@@ -173,3 +173,30 @@ test("a model may explain but cannot change a field", async () => {
   assert.equal(broken.explanation, null);
   assert.equal(broken.fields, fields);
 });
+
+test("review cases: ISO date-times, sentence-bounded time and zone, no 'UTC - 10 winners' offset", () => {
+  assert.equal(p("Deadline: 2026-12-15T18:00:00Z").deadline.iso, "2026-12-15T18:00:00Z");
+  assert.equal(p("Deadline: 2026-12-15T18:00+05:30 sharp").deadline.iso, "2026-12-15T18:00:00+05:30");
+  assert.equal(p("Deadline: Dec 15 2026 18:00 UTC. Twitter Space at 3pm ET.").deadline.iso, "2026-12-15T18:00:00Z");
+  const r = p("Submissions close Dec 15 2026. Winners announced Dec 20 at 5pm ET.");
+  assert.equal(r.deadline.date, "2026-12-15");
+  assert.equal(r.deadline.iso, null);
+  assert.equal(p("Built by the Celo team on Dec 20 2026. Deadline: Dec 15 2026, 23:59 UTC").deadline.iso, "2026-12-15T23:59:00Z");
+  assert.equal(p("Deadline: Dec 15 2026 23:59 UTC - 10 winners").deadline.iso, "2026-12-15T23:59:00Z");
+});
+
+test("review cases: the labelled pool beats a nearby amount; word multipliers", () => {
+  assert.equal(p("Win $1,000! $10,000 prize pool").prize.usd, 10000);
+  assert.equal(p("1st place $500, $5,000 total").prize.usd, 5000);
+  assert.equal(p("Prize pool: $10,000. Minimum $50,000 TVL").prize.usd, 10000);
+  assert.equal(p("A $10 million prize fund").prize.usd, 10_000_000);
+});
+
+test("review cases: eligible/excluded country lists; counts are not ages", () => {
+  const a = p("Eligible countries: US, Canada.").eligibility.region;
+  assert.deepEqual([a.rule, a.only], ["only", ["US", "Canada"]]);
+  const b = p("Excluded countries: Iran, North Korea.").eligibility.region;
+  assert.deepEqual([b.rule, b.excluded], ["excluded", ["Iran", "North Korea"]]);
+  assert.equal(p("Post at least 20 tweets to qualify").eligibility.age, "unknown");
+  assert.deepEqual(p("Must be 18+ to participate").eligibility.age, { min: 18 });
+});

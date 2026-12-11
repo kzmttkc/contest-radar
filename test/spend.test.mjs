@@ -167,3 +167,18 @@ test("toMicro accepts only integer micro-USD", () => {
   assert.equal(toMicro(5), 5n);
   assert.throws(() => toMicro(0.01));
 });
+
+test("model guard is per clock hour: a long-lived server pauses at the cap, then recovers", async () => {
+  const { modelGuard } = await import("../lib/llm.js");
+  const t0 = Date.UTC(2026, 0, 1, 10, 5);
+  const g = modelGuard(t0);
+  while (g.remaining() >= 20_000n) g.charge(20_000n);
+  assert.throws(() => modelGuard(t0 + 60_000).charge(20_000n), SpendCapError, "same hour: refused");
+  assert.equal(modelGuard(t0 + 3_600_000).spent(), 0n, "next hour: fresh budget");
+});
+
+test("DeepSeek estimate counts CJK / emoji text at 2 tokens per character", () => {
+  const ascii = estimateMicro({ messages: [{ content: "a".repeat(3000) }], max_tokens: 1 });
+  const cjk = estimateMicro({ messages: [{ content: "比".repeat(3000) }], max_tokens: 1 });
+  assert.ok(cjk >= ascii * 5n, `${cjk} vs ${ascii}`);
+});
