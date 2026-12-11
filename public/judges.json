@@ -1,0 +1,367 @@
+{
+  "generated_from": {
+    "proof_md": "2026-11-04 04:04 UTC",
+    "readme": "README.md"
+  },
+  "summary": {
+    "generated": "2026-11-04 04:04 UTC",
+    "paidCalls": 46,
+    "paidUsd": "$0.223",
+    "days": 2,
+    "scanSales": 1,
+    "independent": 0,
+    "agentWallet": [
+      "0x6859abd01f1686e9ddfe809cc69fab1054447457",
+      "https://celo.blockscout.com/address/0x6859abd01f1686e9ddfe809cc69fab1054447457"
+    ]
+  },
+  "claims": [
+    {
+      "area": "Verdict",
+      "claim": "The model reads, plain code decides: hard rules force SKIP and EV is recomputed in code",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/verdict.js:144",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/verdict.js#L144"
+        },
+        {
+          "kind": "test",
+          "label": "test/verdict.test.mjs:9",
+          "name": "hard rule failing forces SKIP whatever the soft rules say",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/verdict.test.mjs#L9"
+        },
+        {
+          "kind": "test",
+          "label": "test/verdict.test.mjs:25",
+          "name": "EV is recomputed by code, not trusted from the model",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/verdict.test.mjs#L25"
+        }
+      ]
+    },
+    {
+      "area": "Verdict",
+      "claim": "Every check must quote the contest text; a quote that is not in the text is downgraded to unknown",
+      "proofs": [
+        {
+          "kind": "test",
+          "label": "test/verdict.test.mjs:17",
+          "name": "evidence not in the text is downgraded to unknown",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/verdict.test.mjs#L17"
+        }
+      ]
+    },
+    {
+      "area": "Verdict",
+      "claim": "SERV Reasoning request uses prompt guard, shadow agent, Kronos + Multipath and a JSON schema",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/verdict.js:123",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/verdict.js#L123"
+        },
+        {
+          "kind": "test",
+          "label": "test/verdict.test.mjs:40",
+          "name": "request uses SERV features: guard, shadow agent, kronos+multipath, schema",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/verdict.test.mjs#L40"
+        }
+      ]
+    },
+    {
+      "area": "Spending",
+      "claim": "Hard per-call and per-run spending cap, enforced in code before any paid request is sent",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/spend.js:48",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/spend.js#L48"
+        },
+        {
+          "kind": "code",
+          "label": "lib/config.js:66",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/config.js#L66"
+        },
+        {
+          "kind": "test",
+          "label": "test/spend.test.mjs:17",
+          "name": "cap boundary: spending exactly the cap is allowed, one unit more is refused (off-by-one: > vs >=)",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/spend.test.mjs#L17"
+        },
+        {
+          "kind": "test",
+          "label": "test/spend.test.mjs:69",
+          "name": "concurrent calls: 50 parallel charges against a cap of 10 -> exactly 10 succeed",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/spend.test.mjs#L69"
+        },
+        {
+          "kind": "test",
+          "label": "test/spend.test.mjs:145",
+          "name": "buy session: x402 payments and the DeepSeek reading step draw on ONE run budget",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/spend.test.mjs#L145"
+        }
+      ]
+    },
+    {
+      "area": "Spending",
+      "claim": "The agent only ever pays buy and Agent402, in USDC on Celo",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/config.js:60",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/config.js#L60"
+        },
+        {
+          "kind": "code",
+          "label": "lib/buy.js:163",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/buy.js#L163"
+        },
+        {
+          "kind": "test",
+          "label": "test/spend.test.mjs:134",
+          "name": "x402 selector: every accepted quote is charged; over-cap, unknown payee and negative quotes are refused",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/spend.test.mjs#L134"
+        }
+      ]
+    },
+    {
+      "area": "Spending",
+      "claim": "Every model call (DeepSeek or SERV) is charged to the same cap; refused calls never reach the network",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/llm.js:63",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/llm.js#L63"
+        },
+        {
+          "kind": "test",
+          "label": "test/spend.test.mjs:76",
+          "name": "concurrent DeepSeek calls share one guard: requests over the cap are never sent",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/spend.test.mjs#L76"
+        },
+        {
+          "kind": "test",
+          "label": "test/spend.test.mjs:109",
+          "name": "second code path: verdict() on SERV and on DeepSeek charges the same guard",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/spend.test.mjs#L109"
+        }
+      ]
+    },
+    {
+      "area": "Paid data on Celo",
+      "claim": "The agent buys X/Reddit search, browser sessions and model reads per call over x402 (first daily run, 3 Nov 2026)",
+      "proofs": [
+        {
+          "kind": "tx",
+          "label": "buy: Reddit search $0.005 · 0xef67c7b5…",
+          "href": "https://celo.blockscout.com/tx/0xef67c7b56945f7ca368dd0a31679bc39e857841b0aa2141c5dceb150c890bf30",
+          "hash": "0xef67c7b56945f7ca368dd0a31679bc39e857841b0aa2141c5dceb150c890bf30"
+        },
+        {
+          "kind": "tx",
+          "label": "Agent402: model read $0.0049 · 0x94cf9017…",
+          "href": "https://celo.blockscout.com/tx/0x94cf90170b7eb82b6bf89b70a6fe33a226ed2710663087b003735d4347942777",
+          "hash": "0x94cf90170b7eb82b6bf89b70a6fe33a226ed2710663087b003735d4347942777"
+        },
+        {
+          "kind": "tx",
+          "label": "buy: browser session $0.0048 · 0xed755eaa…",
+          "href": "https://celo.blockscout.com/tx/0xed755eaafbcb6fc39ccdccf708f1c775f1e8136ff8a28bb2c17869c3a3725075",
+          "hash": "0xed755eaafbcb6fc39ccdccf708f1c775f1e8136ff8a28bb2c17869c3a3725075"
+        },
+        {
+          "kind": "doc",
+          "label": "PROOF.md:27",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/PROOF.md#L27"
+        }
+      ]
+    },
+    {
+      "area": "Paid data on Celo",
+      "claim": "buy's Cencori route charged $0.01 and then failed upstream (reported to buy)",
+      "proofs": [
+        {
+          "kind": "tx",
+          "label": "charged-then-failed call · 0xe3525a10…",
+          "href": "https://celo.blockscout.com/tx/0xe3525a10d78a865c458ba2e984a6be4b3fe6aef485ec757d48fe0594dddcedad",
+          "hash": "0xe3525a10d78a865c458ba2e984a6be4b3fe6aef485ec757d48fe0594dddcedad"
+        }
+      ]
+    },
+    {
+      "area": "Selling",
+      "claim": "Personal scans are sold over x402 and self-settled by the agent with its attribution tag",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/seller.js:88",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/seller.js#L88"
+        },
+        {
+          "kind": "test",
+          "label": "test/seller.test.mjs:18",
+          "name": "rejects a lower amount, another recipient, or an unknown token before touching the chain",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/seller.test.mjs#L18"
+        },
+        {
+          "kind": "tx",
+          "label": "scan sale settlement (our own test wallet) · 0x1c33cb15…",
+          "href": "https://celo.blockscout.com/tx/0x1c33cb15e5c300008c75f536e0e7d3975ab9c37221ad904ed97d2d7b2c0a563e",
+          "hash": "0x1c33cb15e5c300008c75f536e0e7d3975ab9c37221ad904ed97d2d7b2c0a563e"
+        }
+      ]
+    },
+    {
+      "area": "Onchain identity",
+      "claim": "ERC-8004 agentId 10034 on Celo",
+      "proofs": [
+        {
+          "kind": "tx",
+          "label": "registration · 0x62b225b1…",
+          "href": "https://celo.blockscout.com/tx/0x62b225b16d2e7bce4a2b4dfb8d7c59e2f9c8a5e00d23dfe30bc848f1f16d19b7",
+          "hash": "0x62b225b16d2e7bce4a2b4dfb8d7c59e2f9c8a5e00d23dfe30bc848f1f16d19b7"
+        },
+        {
+          "kind": "code",
+          "label": "lib/config.js:36",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/config.js#L36"
+        }
+      ]
+    },
+    {
+      "area": "Onchain identity",
+      "claim": "Every agent transaction carries ERC-8021 tag celo_683ee8609385 and pays gas in USDC (fee abstraction)",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/config.js:9",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/config.js#L9"
+        },
+        {
+          "kind": "code",
+          "label": "lib/chain.js:74",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/chain.js#L74"
+        }
+      ]
+    },
+    {
+      "area": "Onchain identity",
+      "claim": "The daily feed is anchored: keccak256(feed/latest.json) as calldata of a tagged self-transaction",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "scripts/daily.js:39",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/scripts/daily.js#L39"
+        },
+        {
+          "kind": "tx",
+          "label": "latest anchor, 2026-11-04 04:03 UTC · 0x9add2a65…",
+          "href": "https://celo.blockscout.com/tx/0x9add2a656737cdb1928eb20671ec7f3a65cc6e111f8ee312102f84baa3a6cb44",
+          "hash": "0x9add2a656737cdb1928eb20671ec7f3a65cc6e111f8ee312102f84baa3a6cb44"
+        }
+      ]
+    },
+    {
+      "area": "Ranking",
+      "claim": "Scoring is plain code; scams asking for keys or seed phrases are scored avoid and dropped",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "scripts/scoring.mjs:24",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/scripts/scoring.mjs#L24"
+        },
+        {
+          "kind": "test",
+          "label": "test/rank.test.mjs:45",
+          "name": "scams are scored as avoid and dropped",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/rank.test.mjs#L45"
+        },
+        {
+          "kind": "test",
+          "label": "test/rank.test.mjs:51",
+          "name": "closed opportunities are dropped",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/rank.test.mjs#L51"
+        }
+      ]
+    },
+    {
+      "area": "Ranking",
+      "claim": "Rules pages are read in one browser session and can update deadline/prize or drop a closed contest",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/rules.js:110",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/rules.js#L110"
+        },
+        {
+          "kind": "test",
+          "label": "test/rules.test.mjs:38",
+          "name": "rules page updates deadline and prize, drops closed contests, ignores non-rules pages",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/rules.test.mjs#L38"
+        },
+        {
+          "kind": "test",
+          "label": "test/rules.test.mjs:61",
+          "name": "checkRules reads pages in one browser session, closes it, and applies the model's reading",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/rules.test.mjs#L61"
+        }
+      ]
+    },
+    {
+      "area": "Gate parser",
+      "claim": "Contest text -> Type, Gate, ISO deadline with timezone, prize, eligibility; rules decide, a model may only explain",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "lib/gate.js:216",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/lib/gate.js#L216"
+        },
+        {
+          "kind": "test",
+          "label": "test/gate.test.mjs:164",
+          "name": "a model may explain but cannot change a field",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/gate.test.mjs#L164"
+        },
+        {
+          "kind": "test",
+          "label": "test/gate.test.mjs:141",
+          "name": "vague teaser: everything unknown rather than guessed",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/gate.test.mjs#L141"
+        }
+      ]
+    },
+    {
+      "area": "MCP",
+      "claim": "Stdio MCP server with search_bounties, get_bounty, scan_contests, contest_verdict and contest_gate",
+      "proofs": [
+        {
+          "kind": "code",
+          "label": "scripts/mcp-server.mjs:10",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/scripts/mcp-server.mjs#L10"
+        },
+        {
+          "kind": "test",
+          "label": "test/mcp-server.test.mjs:52",
+          "name": "tools list exposes bounty search and lookup tools",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/mcp-server.test.mjs#L52"
+        },
+        {
+          "kind": "test",
+          "label": "test/mcp-server.test.mjs:161",
+          "name": "contest_gate parses text locally with no network",
+          "href": "https://github.com/safwaankira/contest-radar/blob/main/test/mcp-server.test.mjs#L161"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Independent paying users: 0. PROOF.md lists 1 paid scan, none of them from an independent buyer (PROOF.md marks each payer).",
+    "Paid calls in PROOF.md: 46 ($0.223) over 2 days. They are the agent's own daily runs and test runs buying data, not demand from users.",
+    "A personal scan sells for $0.01 and costs the agent about $0.014 in buy + Agent402 calls (README), so each sale loses money at launch price.",
+    "The spending cap is in-process (lib/spend.js), not a contract. Each daily run has its own cap, and each server process has its own model cap per clock hour, which a restart resets. The total across many serverless instances is not capped. The wallet float is kept small on purpose.",
+    "The DeepSeek cost is a worst-case estimate made before the call, then the usage-based cost reported after it. DeepSeek bills off-chain, so those calls have no onchain receipt.",
+    "The gate parser is regular expressions tested on 10 hand-written sample texts (test/gate.test.mjs). It has not been measured against a labelled set of real contests. Its region list knows about 50 place names, and anything else comes back unknown.",
+    "Verdict tests use recorded or mocked model replies. This repo has no committed accuracy measurement of live verdicts.",
+    "The README claim of 17 tracked results and 1 win comes from the builder's private tracker and can't be checked from this repo."
+  ]
+}

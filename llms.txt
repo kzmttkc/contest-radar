@@ -49,7 +49,7 @@ back. Works with any x402 v2 client, e.g. `buy curl --max-amount 0.01 ...`.
 npm test
 npm run shortlist -- --min-score 50 --limit 10
 npm run shortlist -- --opportunity quick-win --max-effort-score 30 --limit 10
-node scripts/mcp-server.mjs   # MCP stdio: search_bounties, get_bounty, scan_contests (paid, set CONTEST_RADAR_PAYER_KEY)
+node scripts/mcp-server.mjs   # MCP stdio: search_bounties, get_bounty, scan_contests (paid, set CONTEST_RADAR_PAYER_KEY), contest_verdict, contest_gate (free, local)
 ```
 
 ## Review Rules

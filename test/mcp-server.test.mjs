@@ -52,7 +52,7 @@ const feed = {
 test('tools list exposes bounty search and lookup tools', () => {
   assert.deepEqual(
     tools.map((tool) => tool.name),
-    ['search_bounties', 'get_bounty', 'scan_contests', 'contest_verdict'],
+    ['search_bounties', 'get_bounty', 'scan_contests', 'contest_verdict', 'contest_gate'],
   );
 });
 
@@ -91,7 +91,7 @@ test('handleJsonRpcMessage supports initialize, tools/list, and tools/call', asy
     assert.equal(initialize.result.serverInfo.name, 'contest-radar');
 
     const list = await handleJsonRpcMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-    assert.equal(list.result.tools.length, 4);
+    assert.equal(list.result.tools.length, 5);
 
     const called = await handleJsonRpcMessage({
       jsonrpc: '2.0',
@@ -156,4 +156,13 @@ test('stdio server speaks newline-delimited JSON (the MCP stdio transport)', asy
   assert.equal(lines.length, 2);
   assert.equal(lines[0].result.serverInfo.name, 'contest-radar');
   assert.ok(lines[1].result.tools.some((t) => t.name === 'scan_contests'));
+});
+
+test('contest_gate parses text locally with no network', async () => {
+  const out = await callTool('contest_gate', { text: 'Bug bounty on Immunefi: up to $50,000 for critical-severity bugs. First valid report wins. KYC required.' });
+  const r = JSON.parse(out.content[0].text);
+  assert.equal(r.type, 'Bug bounty');
+  assert.equal(r.gate, 'First-valid');
+  assert.equal(r.eligibility.kyc, 'required');
+  assert.equal(r.prize.usd, 50000);
 });

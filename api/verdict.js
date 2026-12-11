@@ -5,6 +5,8 @@
 // in USDC, USD₮ or USA₮ on Celo, same rails as /api/scan. A verdict costs us ~$0.003-0.006 in SERV credits.
 import { verdict } from "../lib/verdict.js";
 import { contestText } from "../lib/contest-text.js";
+import { parseGate } from "../lib/gate.js";
+import { modelGuard } from "../lib/llm.js";
 
 export const config = { maxDuration: 120 };
 
@@ -54,6 +56,9 @@ export default async function handler(req, res) {
   const hit = url && !text && cache.get(url);
   if (hit && Date.now() - hit.at < 30 * 60_000) return res.status(200).json({ ...hit.out, cached: true });
 
+  // Refuse before taking any payment if this hour's model budget can't cover one more verdict.
+  if (modelGuard().remaining() < 20_000n) return fail(res, 503, "the verdict model budget for this hour is used up; nothing was charged, try again next hour");
+
   let payment = null;
   const wantsPaid = Boolean(req.headers["payment-signature"] || req.headers["x-payment"]);
   if (wantsPaid || freeLeft() <= 0) {
@@ -71,7 +76,8 @@ export default async function handler(req, res) {
 
   try {
     const out = await verdict(text, { now: new Date() });
-    const result = { ...out, input: { url: url || null, source, chars: text.length }, payment, at: new Date().toISOString() };
+    // Rules-only parse of the same text (type, gate, deadline with timezone, prize, eligibility); no model involved.
+    const result = { ...out, gate: parseGate(text, { now: new Date() }), input: { url: url || null, source, chars: text.length }, payment, at: new Date().toISOString() };
     if (url && source !== "text") cache.set(url, { at: Date.now(), out: result });
     return res.status(200).json(result);
   } catch (e) {

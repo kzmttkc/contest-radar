@@ -1,0 +1,163 @@
+{
+  "note": "Example verdict for the first screen. The contest is real (feed/latest.json, 11 Dec 2026; post text from poidh, fetched the same day). The per-rule checks were filled in by hand from that text, in the shape the model returns, and run through the same decide() code the live verdict uses. No model call. Rebuild result with: node scripts/example-verdict.mjs",
+  "recorded_at": "2026-12-11",
+  "builder": {
+    "name": "Arjun",
+    "story": [
+      "Arjun is a solo builder in India who makes memes between bigger projects.",
+      "poidh’s December meme bounty is open until 30 Dec. Is it worth a Saturday afternoon?"
+    ]
+  },
+  "contest": {
+    "title": "Best Poidh Meme December",
+    "url": "https://poidh.xyz/base/bounty/1587",
+    "source": "poidh",
+    "prize_text": "$1.45 (base)",
+    "deadline": "2026-12-30"
+  },
+  "text": "Best Poidh Meme December 📷\n\npoidh is built on a meme: “pics or it didn’t happen.” This bounty is about making that idea sharper, funnier, or more useful for the community.\n\nCreate one original meme that captures something real about poidh, crypto coordination, visual proof, open bounties, or the culture around the platform.\n\nGood directions:\n\nA meme that explains or illustrates how poidh works Something that captures the feeling of submitting or waiting on a claim A visual take on “pics or it didn’t happen” in crypto or real life Light humor is welcome — the best ones usually resonate or help people understand poidh while being funny\n\nRules:\n\nOriginal meme (image) made by you. Templates OK if the idea is original. Include a short explanation (1–3 sentences) in the claim about the idea and why it fits poidh. One claim per person.\n\nBonus for sharing on X or Farcaster and tagging @poidhxyz. Deadline: December 30, 2026, winner declaration in next two days.\n\nBounty reward: .0055 eth\n\nSince kenny paid manually to someone in November meme bounty, so this led me carry forward this bounty to December. Funds are still in escrow and will be paid to winner decided from both the months November & December. Good luck 🤞🏻",
+  "raw": {
+    "contest": "Best Poidh Meme December",
+    "prize_usd": 1.45,
+    "deadline": "2026-12-30",
+    "hours": 1.5,
+    "odds_pct": 15,
+    "summary": "Skip: about $1.45 for an hour or two of work, well under $10 an hour even if you win.",
+    "checks": [
+      {
+        "id": "open",
+        "result": "pass",
+        "evidence": "Deadline: December 30, 2026",
+        "why": "Closes 30 Dec, far more time than a meme takes."
+      },
+      {
+        "id": "safe",
+        "result": "pass",
+        "evidence": "Funds are still in escrow",
+        "why": "The prize sits in poidh escrow; nothing asks for a fee, key or signature."
+      },
+      {
+        "id": "eligible",
+        "result": "pass",
+        "evidence": "One claim per person",
+        "why": "Anyone with a wallet can claim; no region, KYC or team limit."
+      },
+      {
+        "id": "prize",
+        "result": "pass",
+        "evidence": "Bounty reward: .0055 eth",
+        "why": "A stated amount in escrow, though only about $1.45."
+      },
+      {
+        "id": "judging",
+        "result": "unknown",
+        "evidence": "",
+        "why": "The post says a winner is declared, not who picks or how."
+      },
+      {
+        "id": "crowd",
+        "result": "unknown",
+        "evidence": "",
+        "why": "The post gives no entry count."
+      },
+      {
+        "id": "fit",
+        "result": "pass",
+        "evidence": "Create one original meme",
+        "why": "Memes are one of the entrant’s skills."
+      },
+      {
+        "id": "ev",
+        "result": "fail",
+        "evidence": "",
+        "why": "Even a likely win pays far less than $10 an hour."
+      }
+    ]
+  },
+  "result": {
+    "contest": "Best Poidh Meme December",
+    "prize_usd": 1.45,
+    "deadline": "2026-12-30",
+    "hours": 1.5,
+    "odds_pct": 15,
+    "ev_per_hour": 0,
+    "verdict": "SKIP",
+    "decided_by": "not worth the hours",
+    "score": 1,
+    "checks": [
+      {
+        "id": "open",
+        "label": "Still open",
+        "hard": true,
+        "result": "pass",
+        "evidence": "Deadline: December 30, 2026",
+        "why": "Closes 30 Dec, far more time than a meme takes.",
+        "grounded": true
+      },
+      {
+        "id": "safe",
+        "label": "No scam signals",
+        "hard": true,
+        "result": "pass",
+        "evidence": "Funds are still in escrow",
+        "why": "The prize sits in poidh escrow; nothing asks for a fee, key or signature.",
+        "grounded": true
+      },
+      {
+        "id": "eligible",
+        "label": "Entrant is eligible",
+        "hard": true,
+        "result": "pass",
+        "evidence": "One claim per person",
+        "why": "Anyone with a wallet can claim; no region, KYC or team limit.",
+        "grounded": true
+      },
+      {
+        "id": "prize",
+        "label": "Prize is real",
+        "hard": false,
+        "result": "pass",
+        "evidence": "Bounty reward: .0055 eth",
+        "why": "A stated amount in escrow, though only about $1.45.",
+        "grounded": true
+      },
+      {
+        "id": "judging",
+        "label": "Judging fits a small account",
+        "hard": false,
+        "result": "unknown",
+        "evidence": "",
+        "why": "The post says a winner is declared, not who picks or how.",
+        "grounded": true
+      },
+      {
+        "id": "crowd",
+        "label": "Not crowded",
+        "hard": false,
+        "result": "unknown",
+        "evidence": "",
+        "why": "The post gives no entry count.",
+        "grounded": true
+      },
+      {
+        "id": "fit",
+        "label": "Fits the entrant's skills",
+        "hard": false,
+        "result": "pass",
+        "evidence": "Create one original meme",
+        "why": "Memes are one of the entrant’s skills.",
+        "grounded": true
+      },
+      {
+        "id": "ev",
+        "label": "Worth the hours",
+        "hard": false,
+        "result": "fail",
+        "evidence": "$1.45 × 15% ÷ 1.5h = $0/h",
+        "why": "Even a likely win pays far less than $10 an hour.",
+        "grounded": true
+      }
+    ],
+    "summary": "Skip: about $1.45 for an hour or two of work, well under $10 an hour even if you win."
+  }
+}

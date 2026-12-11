@@ -1,10 +1,29 @@
 # Contest Radar
 
-**Paste a contest. Get Enter or Skip in ~20 seconds**, with every check quoting the line it rests on. Built on [SERV Reasoning](https://docs.openserv.ai/serv-reasoning/why) (OpenServ) for **SERV Hackathon Edition 02, Open Track**.
+| | |
+|---|---|
+| **Live** | https://contest-radar-celo.vercel.app · proof page for judges: [`/judges`](https://contest-radar-celo.vercel.app/judges) (same table in [`JUDGES.md`](JUDGES.md)) |
+| **Pitch** | An agent that finds crypto contests worth entering, pays for its own data per call over x402 on Celo, and tells you Enter or Skip with every check quoting the line it rests on. |
+| **Demo video** | None in this repo yet. |
+| **Built at events** | Celo *Agents on Open Rails*, Build with buy track (Nov 2026, **won $200**): the radar, paid data over x402, paid scans, onchain anchors, ERC-8004. SERV Hackathon Edition 02, Open Track (15 Nov 2026): the Verdict agent. Details below. |
+| **Built on** | [go165/bounty-radar](https://github.com/go165/bounty-radar) (MIT base), [buy](https://usebuy.ai) gateway, [Agent402](https://agent402.tools), [SERV Reasoning](https://docs.openserv.ai/serv-reasoning/why) (OpenServ), DeepSeek API, x402 (`@x402/*`), viem, Celo |
 
-**Live:** https://contest-radar-celo.vercel.app · **API:** `POST /api/verdict` · **Feed of judged contests:** [`/feed/verdicts.json`](https://contest-radar-celo.vercel.app/feed/verdicts.json)
+### Status and evidence
 
-![Verdict view](docs/verdict.png)
+| What | Status | Evidence |
+|---|---|---|
+| Paid data per call over x402 on Celo (buy, Agent402) | Working. 46 paid calls, $0.223, on 2 days (PROOF.md as of 4 Nov 2026; the daily run regenerates it) | [`PROOF.md`](PROOF.md), rebuilt from Blockscout |
+| Spending cap enforced in code (per call, per run, every paid path) | Working, tested | [`lib/spend.js`](lib/spend.js), [`test/spend.test.mjs`](test/spend.test.mjs) |
+| Paid personal scan over x402, self-settled and tagged | Working. 1 sale, from our own test wallet; **0 independent buyers** | [`PROOF.md`](PROOF.md) scan sales table |
+| Verdict: model reads, code decides | Working (SERV Reasoning, or DeepSeek) | [`lib/verdict.js`](lib/verdict.js), [`test/verdict.test.mjs`](test/verdict.test.mjs) |
+| Gate / eligibility parser (rules only, "unknown" allowed) | Working, tested on 10 sample texts | [`lib/gate.js`](lib/gate.js), [`test/gate.test.mjs`](test/gate.test.mjs) |
+| MCP server (5 tools) | Working, tested | [`scripts/mcp-server.mjs`](scripts/mcp-server.mjs), [`test/mcp-server.test.mjs`](test/mcp-server.test.mjs) |
+| ERC-8004 identity, daily feed anchor, ERC-8021 tag | Done onchain | [registration tx](https://celoscan.io/tx/0x62b225b16d2e7bce4a2b4dfb8d7c59e2f9c8a5e00d23dfe30bc848f1f16d19b7), [`feed/anchors.json`](feed/anchors.json) |
+| Known limits | Listed and measured | [`JUDGES.md#known-limits`](JUDGES.md#known-limits) |
+
+![Contest Radar](public/screens/1-radar.jpg)
+
+**Paste a contest. Get Enter or Skip in ~20 seconds**, with every check quoting the line it rests on. **API:** `POST /api/verdict` · **Feed of judged contests:** [`/feed/verdicts.json`](https://contest-radar-celo.vercel.app/feed/verdicts.json)
 
 ## SERV Hackathon 02: what was built (15 Nov 2026)
 
@@ -29,7 +48,7 @@ curl -X POST https://contest-radar-celo.vercel.app/api/verdict \
   -d '{"url":"https://x.com/openservai/status/2121634976408174606"}'
 ```
 
-New in this edition: [`lib/verdict.js`](lib/verdict.js) (SERV request, rulebook, schema, code-side decision), [`lib/contest-text.js`](lib/contest-text.js), [`api/verdict.js`](api/verdict.js), the Verdict tab and the "Enter or skip?" button on every Radar item in [`web/src/App.jsx`](web/src/App.jsx), [`test/verdict.test.mjs`](test/verdict.test.mjs). Set `SERV_API_KEY` to run it.
+New in this edition: [`lib/verdict.js`](lib/verdict.js) (SERV request, rulebook, schema, code-side decision), [`lib/contest-text.js`](lib/contest-text.js), [`api/verdict.js`](api/verdict.js), the Verdict tab and the "Enter or skip?" button on every Radar item in [`web/src/App.jsx`](web/src/App.jsx), [`test/verdict.test.mjs`](test/verdict.test.mjs). Set `SERV_API_KEY` to run it on SERV Reasoning, or `DEEPSEEK_API_KEY` to run it on DeepSeek (see *Model provider* below).
 
 ---
 
@@ -115,13 +134,37 @@ Or from the command line, paying from your own wallet: `CONTEST_RADAR_PAYER_KEY=
 
 ### For other agents (MCP)
 
-`node scripts/mcp-server.mjs` is a stdio MCP server with three tools: `search_bounties` and `get_bounty` read the free daily feed, and `scan_contests` buys a personal scan over x402 from the wallet in `CONTEST_RADAR_PAYER_KEY` (payee pinned to the agent, amount capped at the scan price). Add it to Claude Desktop, Cursor or any MCP client:
+`node scripts/mcp-server.mjs` is a stdio MCP server with five tools: `search_bounties` and `get_bounty` read the free daily feed; `scan_contests` buys a personal scan over x402 from the wallet in `CONTEST_RADAR_PAYER_KEY` (payee pinned to the agent, amount capped at the scan price by the spend guard); `contest_verdict` asks the hosted Verdict API; `contest_gate` parses contest text locally (type, gate, deadline with timezone, prize, eligibility) with no network and no model. Add it to Claude Desktop, Cursor or any MCP client:
 
 ```json
 { "mcpServers": { "contest-radar": { "command": "node", "args": ["/path/to/contest-radar/scripts/mcp-server.mjs"], "env": { "CONTEST_RADAR_PAYER_KEY": "0x..." } } } }
 ```
 
 The shortlist CLI from the base still works on the new feed: `npm run shortlist -- --opportunity quick-win`.
+
+### Model provider and spending cap
+
+Every model call and every payment goes through one function, `charge()` in [`lib/spend.js`](lib/spend.js). It refuses a call that would exceed the per-call or per-run cap before the request is sent, and its check-and-commit is synchronous, so parallel calls cannot overshoot. The paths it covers are x402 payments to buy and Agent402, paid scans from your own wallet, DeepSeek calls and SERV calls.
+
+| Env variable | Effect |
+|---|---|
+| `LLM_PROVIDER=deepseek` | Every model call (the feed's reading step and `/api/verdict`) goes to the DeepSeek API ([`lib/llm.js`](lib/llm.js), OpenAI-compatible `/chat/completions`). Needs `DEEPSEEK_API_KEY`. |
+| `LLM_PROVIDER` unset | Default for the Celo entry: the reading step is bought per call from Agent402 over x402. The verdict uses SERV Reasoning when `SERV_API_KEY` is set, otherwise DeepSeek. |
+| `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` | Model id (default `deepseek-chat`) and endpoint. |
+| `MAX_PER_RUN_ATOMIC` | Run budget in micro-USD (default $0.08, never above $0.10). |
+| `MODEL_MAX_PER_HOUR_MICRO` | Model budget per server process per clock hour (default $1, never above $5). `/api/verdict` refuses before taking payment when it is used up. |
+
+### Gate parser
+
+`parseGate(text)` in [`lib/gate.js`](lib/gate.js) reads contest text and returns:
+
+- Type: Hackathon, poidh, Bounty, Bug bounty, X / content contest, Video contest, Farm / arena, Grant / program, Puzzle or Other.
+- Gate: Judged, Judged + reach, Issuer pick, First-valid, Leaderboard or Application.
+- The deadline as an ISO date-time with its timezone. This is `null` if the text names no timezone.
+- The prize.
+- Eligibility limits: region, age, KYC and team size.
+
+Every field quotes the phrase it came from. A field the rules can't settle is returned as `"unknown"`. A model can only add an explanation (`explainGate`) and can't change a field. The result is also returned as `gate` on `/api/verdict` and from the `contest_gate` MCP tool.
 
 ## Proof of payment
 
@@ -133,7 +176,7 @@ The shortlist CLI from the base still works on the new feed: `npm run shortlist 
 
 ## Limits
 
-Scores are triage signals, not payout guarantees. Read each contest's rules at the source. The agent's float is small on purpose (one bounded hot wallet, ETHSkills' advice). Payments are final.
+Measured limits are listed in [`JUDGES.md`](JUDGES.md#known-limits) and on [`/judges`](https://contest-radar-celo.vercel.app/judges). Scores are triage signals, not payout guarantees. Read each contest's rules at the source. The agent's float is small on purpose (one bounded hot wallet, ETHSkills' advice). Payments are final.
 
 ## License
 

@@ -38,7 +38,7 @@
     "x402 paid personal scan on Celo (USDC, USD\u20ae, USA\u20ae)",
     "agent pays its own data through buy on Celo; receipts published",
     "feed hash anchored onchain daily",
-    "MCP stdio server: search_bounties, get_bounty, and scan_contests (paid personal scan over x402)"
+    "MCP stdio server: search_bounties, get_bounty, scan_contests (paid personal scan over x402), contest_verdict, and contest_gate (free local gate parser)"
   ],
   "integration": {
     "cli": "npm run shortlist -- --min-score 50 --require-amount --require-rail --format markdown",
