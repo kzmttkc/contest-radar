@@ -16,18 +16,29 @@ const TABS = [
   { id: "radar", label: "Radar" },
   { id: "scan", label: "My scan" },
   { id: "agent", label: "The agent" },
+  { id: "judges", label: "Judges" },
 ];
-const TAB_IDS = ["verdict", "radar", "scan", "agent"];
+const TAB_IDS = TABS.map((t) => t.id);
+// /judges is a real path (shareable with judges); the other views live on hash routes.
+const tabFromUrl = () => (location.pathname.replace(/\/+$/, "") === "/judges" ? "judges" : TAB_IDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "verdict");
+const urlFor = (t) => (t === "judges" ? "/judges" : `/#${t}`);
+
+/** fetch + JSON that fails loudly on HTTP errors and non-JSON bodies, so views can show a real error state. */
+async function getJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} returned ${r.status}`);
+  return r.json();
+}
 const SOURCES = [["all", "All sources"], ["x", "X"], ["poidh", "poidh"], ["reddit", "Reddit"], ["github", "GitHub"]];
 const CLASSES = [["all", "Any class"], ["quick-win", "Quick win"], ["high-value", "High value"], ["rail-watch", "Rail watch"], ["standard", "Standard"], ["manual-review", "Manual review"]];
 const PRESETS = ["meme", "thread", "design", "video", "code"];
 const AGENT402_PAYTO = "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0";
 
 export default function App() {
-  const [tab, setTab] = useState(() => (TAB_IDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "verdict"));
-  useEffect(() => { if (location.hash.slice(1) !== tab) history.pushState(null, "", `#${tab}`); window.scrollTo({ top: 0 }); }, [tab]);
+  const [tab, setTab] = useState(tabFromUrl);
+  useEffect(() => { if (tabFromUrl() !== tab) history.pushState(null, "", urlFor(tab)); window.scrollTo({ top: 0 }); }, [tab]);
   useEffect(() => {
-    const onHash = () => { const h = location.hash.slice(1); if (TAB_IDS.includes(h)) setTab(h); };
+    const onHash = () => setTab(tabFromUrl());
     window.addEventListener("hashchange", onHash);
     window.addEventListener("popstate", onHash);
     return () => { window.removeEventListener("hashchange", onHash); window.removeEventListener("popstate", onHash); };
@@ -35,7 +46,7 @@ export default function App() {
   const [feed, setFeed] = useState(null);
   const [prefill, setPrefill] = useState("");
   useEffect(() => {
-    fetch("/feed/latest.json").then((r) => r.json()).then(setFeed).catch(() => setFeed({ items: [], errors: [{ message: "feed unavailable" }] }));
+    getJson("/feed/latest.json").then(setFeed).catch(() => setFeed({ items: [], unavailable: true }));
   }, []);
   const goScan = (kw = "") => { setPrefill(kw); setTab("scan"); };
   const [verdictUrl, setVerdictUrl] = useState("");
@@ -49,6 +60,7 @@ export default function App() {
         {tab === "radar" && <RadarView feed={feed} onScan={goScan} onVerdict={goVerdict} />}
         {tab === "scan" && <ScanView prefill={prefill} />}
         {tab === "agent" && <AgentView feed={feed} />}
+        {tab === "judges" && <JudgesView />}
       </main>
       <Footer />
     </div>
@@ -65,6 +77,8 @@ function Mark({ className }) {
 }
 
 function TopNav({ tab, setTab }) {
+  // On narrow screens the tabs scroll sideways; keep the active one visible.
+  useEffect(() => { document.querySelector('nav[aria-label="Sections"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   return (
     <header className="sticky top-0 z-20 border-b border-hairline bg-canvas/85 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-[1080px] items-center justify-between gap-3 px-4 sm:px-6">
@@ -72,14 +86,14 @@ function TopNav({ tab, setTab }) {
           <Mark className="size-7 text-primary" />
           <span className="hidden whitespace-nowrap min-[420px]:inline">Contest Radar</span>
         </a>
-        <nav className="flex gap-1 rounded-full border border-hairline bg-canvas p-1" aria-label="Sections">
+        <nav className="flex min-w-0 gap-1 overflow-x-auto rounded-full border border-hairline bg-canvas p-1 [scrollbar-width:none]" aria-label="Sections">
           {TABS.map(({ id, label }) => (
             <button
               key={id}
               onClick={() => setTab(id)}
               aria-current={tab === id ? "page" : undefined}
               className={cn(
-                "h-8 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-colors sm:px-3.5",
+                "h-8 shrink-0 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-colors sm:px-3.5",
                 tab === id ? "bg-surface-2 text-ink" : "text-ink-subtle hover:text-ink"
               )}
             >
@@ -101,6 +115,7 @@ function Footer() {
         <a className="hover:text-ink" href="https://usebuy.ai">Data bought through buy</a>
         <a className="hover:text-ink" href={`${EXPLORER}/address/${AGENT}`}>Agent {short(AGENT)}</a>
         <a className="hover:text-ink" href="/feed/proof.md">Proof of payment</a>
+        <a className="hover:text-ink" href="/judges">For judges</a>
         <a className="hover:text-ink" href="/llms.txt">llms.txt</a>
       </div>
     </footer>
@@ -132,7 +147,7 @@ function RadarView({ feed, onScan, onVerdict }) {
           <Button size="lg" onClick={() => onScan()}><Search /> Scan for my niche · ${SCAN_USD.toFixed(2)}</Button>
           <Button size="lg" variant="secondary" onClick={() => document.getElementById("radar")?.scrollIntoView({ behavior: "smooth" })}>See today's list</Button>
         </div>
-        {feed && (
+        {feed && !feed.unavailable && (
           <dl className="mt-10 grid max-w-[640px] grid-cols-3 gap-px overflow-hidden rounded-[12px] border border-hairline bg-hairline">
             <Stat label="open right now" value={feed.count} />
             <Stat label="closing in 3 days" value={closingSoon} />
@@ -151,13 +166,17 @@ function RadarView({ feed, onScan, onVerdict }) {
             </div>
           </div>
           {!feed ? (
-            <p className="p-10 text-center text-[14px] text-ink-subtle">Loading today's radar…</p>
+            <p role="status" className="p-10 text-center text-[14px] text-ink-subtle">Loading today's radar…</p>
+          ) : feed.unavailable ? (
+            <ErrorNote className="m-4">Today's radar could not be loaded. Reload the page, or read the raw feed at <a className="underline" href="/feed/latest.json">/feed/latest.json</a>.</ErrorNote>
+          ) : !feed.items?.length ? (
+            <p className="p-10 text-center text-[14px] text-ink-subtle">No open contests in today's run. The next run is tomorrow morning.</p>
           ) : items.length === 0 ? (
             <p className="p-10 text-center text-[14px] text-ink-subtle">Nothing matches. Try fewer filters.</p>
           ) : (
             <ItemList items={items} onVerdict={onVerdict} />
           )}
-          {feed && (
+          {feed && !feed.unavailable && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-4 py-3 text-[12px] text-ink-subtle">
               <span>Updated {ago(feed.generated_at)} · {items.length} shown</span>
               <span className="flex gap-3">
@@ -180,6 +199,10 @@ function Stat({ label, value }) {
       <dd className="mt-0.5 font-mono text-[20px] font-medium tabular-nums tracking-[-0.4px] text-ink">{value}</dd>
     </div>
   );
+}
+
+function ErrorNote({ children, className }) {
+  return <p role="alert" className={cn("rounded-[8px] border border-[color-mix(in_srgb,var(--urgent)_35%,transparent)] bg-[color-mix(in_srgb,var(--urgent)_8%,transparent)] px-3 py-2 text-[14px] text-[#ff9b9b]", className)}>{children}</p>;
 }
 
 function Select({ value, onChange, options, label }) {
@@ -286,7 +309,7 @@ function ScanView({ prefill }) {
       const { payingFetch, balances } = await wallet();
       const f = payingFetch(address, bal);
       const r = await f("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ keywords }) });
-      const body = await r.json();
+      const body = await r.json().catch(() => ({}));
       if (!r.ok) {
         const note = body.refunded ? ` Your $${SCAN_USD.toFixed(2)} was sent back.` : body.paymentTx ? " If you were charged and not refunded, contact us with your payment tx." : "";
         throw new Error((body.error || `Scan failed (${r.status})`) + note);
@@ -351,7 +374,7 @@ function ScanView({ prefill }) {
               </div>
             </form>
           )}
-          {state.step === "error" && <p role="alert" className="mt-4 rounded-[8px] border border-[color-mix(in_srgb,var(--urgent)_35%,transparent)] bg-[color-mix(in_srgb,var(--urgent)_8%,transparent)] px-3 py-2 text-[14px] text-[#ff9b9b]">{state.message}</p>}
+          {state.step === "error" && <ErrorNote className="mt-4">{state.message}</ErrorNote>}
         </div>
       </div>
 
@@ -396,10 +419,12 @@ function AgentView({ feed }) {
   const [ledger, setLedger] = useState(null);
   const [anchors, setAnchors] = useState(null);
   const [onchain, setOnchain] = useState(null);
+  const [failed, setFailed] = useState({});
   useEffect(() => {
-    fetch("/feed/ledger.json").then((r) => r.json()).then(setLedger).catch(() => setLedger({ runs: [] }));
-    fetch("/feed/anchors.json").then((r) => r.json()).then(setAnchors).catch(() => setAnchors({ anchors: [] }));
-    fetch(`${EXPLORER}/api/v2/addresses/${AGENT}/token-transfers?type=ERC-20`).then((r) => r.json()).then((d) => setOnchain(d.items || [])).catch(() => setOnchain([]));
+    const miss = (k) => () => setFailed((f) => ({ ...f, [k]: true }));
+    getJson("/feed/ledger.json").then(setLedger).catch(() => { setLedger({ runs: [] }); miss("ledger")(); });
+    getJson("/feed/anchors.json").then(setAnchors).catch(() => { setAnchors({ anchors: [] }); miss("anchors")(); });
+    getJson(`${EXPLORER}/api/v2/addresses/${AGENT}/token-transfers?type=ERC-20`).then((d) => setOnchain(d.items || [])).catch(() => { setOnchain([]); miss("onchain")(); });
   }, []);
 
   // Celo fee abstraction adds bookkeeping transfers when gas is paid in USDC: a debit/credit against the
@@ -446,10 +471,10 @@ function AgentView({ feed }) {
       </p>
 
       <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-hairline bg-hairline sm:grid-cols-4">
-        <Stat label="paid data calls" value={onchain ? flows.dataCalls : "…"} />
-        <Stat label="spent on data" value={onchain ? `$${flows.dataUsd.toFixed(3)}` : "…"} />
-        <Stat label="earned from scans" value={onchain ? `$${flows.earnedUsd.toFixed(2)}` : "…"} />
-        <Stat label="feed anchors" value={anchors ? anchors.anchors.length : "…"} />
+        <Stat label="paid data calls" value={failed.onchain ? "n/a" : onchain ? flows.dataCalls : "…"} />
+        <Stat label="spent on data" value={failed.onchain ? "n/a" : onchain ? `$${flows.dataUsd.toFixed(3)}` : "…"} />
+        <Stat label="earned from scans" value={failed.onchain ? "n/a" : onchain ? `$${flows.earnedUsd.toFixed(2)}` : "…"} />
+        <Stat label="feed anchors" value={failed.anchors ? "n/a" : anchors ? anchors.anchors.length : "…"} />
       </dl>
 
       <div className="lift mt-8 overflow-hidden rounded-[16px]">
@@ -480,14 +505,15 @@ function AgentView({ feed }) {
                   </tr>
                 );
               })}
-              {onchain && onchain.length === 0 && <tr><td colSpan={5} className="px-5 py-4 text-ink-subtle">No transfers yet</td></tr>}
-              {!onchain && <tr><td colSpan={5} className="px-5 py-4 text-ink-subtle">Reading Celo…</td></tr>}
+              {failed.onchain && <tr><td colSpan={5} className="px-5 py-4 text-[#ff9b9b]">Could not reach the Celo explorer. The agent's transfers are on <a className="underline" href={`${EXPLORER}/address/${AGENT}`}>Blockscout</a>.</td></tr>}
+              {!failed.onchain && onchain && onchain.length === 0 && <tr><td colSpan={5} className="px-5 py-4 text-ink-subtle">No transfers yet</td></tr>}
+              {!onchain && <tr><td colSpan={5} className="px-5 py-4 text-ink-subtle" role="status">Reading Celo…</td></tr>}
             </tbody>
           </table>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader><CardTitle>Daily runs</CardTitle></CardHeader>
           <CardContent className="text-[13px]">
@@ -503,7 +529,9 @@ function AgentView({ feed }) {
                 </ul>
               </details>
             ))}
-            {ledger && !ledger.runs?.length && <p className="text-ink-subtle">No runs recorded yet.</p>}
+            {!ledger && <p role="status" className="text-ink-subtle">Loading runs…</p>}
+            {failed.ledger && <p className="text-[#ff9b9b]">Could not load the run ledger.</p>}
+            {ledger && !failed.ledger && !ledger.runs?.length && <p className="text-ink-subtle">No runs recorded yet.</p>}
           </CardContent>
         </Card>
         <Card>
@@ -516,7 +544,7 @@ function AgentView({ feed }) {
   -H 'content-type: application/json' \\
   -d '{"keywords":"meme OR design"}' \\
   ${typeof location !== "undefined" ? location.origin : ""}/api/scan`}</pre>
-            <p>MCP: <code className="font-mono text-ink-muted">node scripts/mcp-server.mjs</code> (search_bounties, get_bounty)</p>
+            <p>MCP: <code className="font-mono text-ink-muted">node scripts/mcp-server.mjs</code> (search_bounties, get_bounty, scan_contests, contest_verdict, contest_gate)</p>
           </CardContent>
         </Card>
       </div>
@@ -562,10 +590,10 @@ function VerdictCard({ v, compact = false, onOpen }) {
         <>
           <ol className="divide-y divide-hairline border-t border-hairline">
             {v.checks.map((c) => (
-              <li key={c.id} className="grid grid-cols-[20px_150px_1fr] gap-3 px-4 py-2.5 text-[13px] sm:px-5">
+              <li key={c.id} className="grid grid-cols-[20px_1fr] gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] sm:grid-cols-[20px_150px_1fr] sm:px-5">
                 <span className="pt-0.5"><CheckIcon r={c.result} /></span>
                 <span className={cn("text-ink", c.hard && "font-medium")}>{c.label}{c.hard && <span className="ml-1 text-[11px] text-ink-tertiary">must</span>}</span>
-                <span className="min-w-0 text-ink-subtle">
+                <span className="col-start-2 min-w-0 break-words text-ink-subtle sm:col-start-3">
                   {c.evidence && <span className="mr-1 rounded bg-surface-3 px-1 font-mono text-[12px] text-ink-muted">“{c.evidence}”</span>}
                   {c.why}
                 </span>
@@ -587,7 +615,7 @@ function VerdictView({ initialUrl = "" }) {
   const [state, setState] = useState({ step: "idle" });
   const [examples, setExamples] = useState(null);
   const [open, setOpen] = useState(0);
-  useEffect(() => { fetch("/feed/verdicts.json").then((r) => r.json()).then(setExamples).catch(() => setExamples({ items: [] })); }, []);
+  useEffect(() => { getJson("/feed/verdicts.json").then(setExamples).catch(() => setExamples({ items: [] })); }, []);
   useEffect(() => { if (initialUrl) { setInput(initialUrl); run(initialUrl); } }, [initialUrl]); // eslint-disable-line
 
   async function run(value = input) {
@@ -597,12 +625,12 @@ function VerdictView({ initialUrl = "" }) {
     try {
       const isUrl = /^https:\/\/\S+$/.test(v);
       const r = await fetch("/api/verdict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isUrl ? { url: v } : { text: v }) });
-      const body = await r.json();
+      const body = await r.json().catch(() => ({}));
       if (r.status === 402) throw new Error("Free verdicts are used up for this hour. Agents can pay $0.01 over x402 at /api/verdict.");
       if (!r.ok) throw new Error(body.error || `Verdict failed (${r.status})`);
       setState({ step: "done", result: body });
     } catch (e) {
-      setState({ step: "error", message: e.message });
+      setState({ step: "error", message: e.message === "Failed to fetch" ? "Could not reach the verdict API. Check your connection and try again." : e.message });
     }
   }
 
@@ -624,7 +652,8 @@ function VerdictView({ initialUrl = "" }) {
       </form>
       <p className="mt-2 text-[12px] text-ink-tertiary">Free to try. Agents: POST /api/verdict, $0.01 over x402 on Celo when the free hour runs out.</p>
 
-      {state.step === "error" && <p role="alert" className="mt-4 rounded-[8px] border border-[color-mix(in_srgb,var(--urgent)_35%,transparent)] bg-[color-mix(in_srgb,var(--urgent)_8%,transparent)] px-3 py-2 text-[14px] text-[#ff9b9b]">{state.message}</p>}
+      {state.step === "loading" && <p role="status" className="mt-4 text-[14px] text-ink-subtle">Reading the contest and checking it against the eight rules. This takes about 20 seconds.</p>}
+      {state.step === "error" && <ErrorNote className="mt-4">{state.message}</ErrorNote>}
       {state.step === "done" && <div className="mt-6"><VerdictCard v={state.result} /></div>}
 
       {ex.length > 0 && (
@@ -650,6 +679,77 @@ function VerdictView({ initialUrl = "" }) {
               </li>
             ))}
           </ol>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Judges: every README claim mapped to the code line, test or Celo transaction that proves it.
+// Data is public/judges.json, built by scripts/judges.mjs from PROOF.md and the source tree.
+
+const PROOF_KIND = { code: "Code", test: "Test", tx: "Celo tx", doc: "Doc" };
+
+function JudgesView() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => { getJson("/judges.json").then(setData).catch((e) => setError(e.message)); }, []);
+  const s = data?.summary;
+  return (
+    <section className="pt-14 pb-10 sm:pt-20">
+      <p className="eyebrow">For judges</p>
+      <h1 className="display-md mt-3 max-w-[22ch]">Every claim, and where to check it.</h1>
+      <p className="mt-4 max-w-[62ch] text-[17px] text-ink-subtle">
+        Each row is a claim from the README, with the line of code, the test or the Celo transaction that proves it. Line numbers are looked up from the source when the site is built. Transaction links are copied from <a className="text-ink-muted underline hover:text-ink" href="/feed/proof.md">PROOF.md</a>, which is rebuilt from the chain.
+      </p>
+
+      {!data && !error && <p role="status" className="mt-10 text-[14px] text-ink-subtle">Loading the proof table…</p>}
+      {error && <ErrorNote className="mt-8">The proof table could not be loaded ({error}). The same table is in <a className="underline" href="https://github.com/safwaankira/contest-radar/blob/main/JUDGES.md">JUDGES.md</a> on GitHub.</ErrorNote>}
+
+      {s && (
+        <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-hairline bg-hairline sm:grid-cols-4">
+          <Stat label="paid calls (PROOF.md)" value={s.paidCalls} />
+          <Stat label="spent on data" value={s.paidUsd} />
+          <Stat label="scan sales" value={s.scanSales} />
+          <Stat label="independent buyers" value={s.independent} />
+        </dl>
+      )}
+      {s?.generated && <p className="mt-2 text-[12px] text-ink-tertiary">Numbers from PROOF.md generated {s.generated}.{s.agentWallet && <> Agent wallet <a className="font-mono hover:text-ink" href={s.agentWallet[1]}>{short(s.agentWallet[0])}</a>.</>}</p>}
+
+      {data && !data.claims?.length && <p className="mt-10 text-[14px] text-ink-subtle">No claims listed yet.</p>}
+      {data?.claims?.length > 0 && (
+        <div className="lift mt-8 overflow-hidden rounded-[16px]">
+          <div className="hidden grid-cols-[130px_1fr_1fr] gap-4 border-b border-hairline px-5 py-2.5 text-[12px] text-ink-tertiary md:grid">
+            <span>Area</span><span>Claim</span><span>Proof</span>
+          </div>
+          <ol className="divide-y divide-hairline">
+            {data.claims.map((c, k) => (
+              <li key={k} className="grid gap-2 px-4 py-4 text-[13px] sm:px-5 md:grid-cols-[130px_1fr_1fr] md:gap-4">
+                <span className="text-[12px] text-ink-tertiary md:text-[13px] md:text-ink-subtle">{c.area}</span>
+                <span className="text-[14px] text-ink">{c.claim}</span>
+                <ul className="grid gap-1.5">
+                  {c.proofs.map((p, j) => (
+                    <li key={j} className="flex min-w-0 items-baseline gap-2">
+                      <span className="w-[52px] shrink-0 text-[11px] text-ink-tertiary">{PROOF_KIND[p.kind] || p.kind}</span>
+                      <a href={p.href} target="_blank" rel="noreferrer" className="min-w-0 break-all font-mono text-[12px] text-ink-muted hover:text-ink" title={p.name || p.label}>
+                        {p.kind === "test" ? p.name : p.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {data?.limits?.length > 0 && (
+        <div className="mt-8 rounded-[10px] border border-hairline p-5">
+          <h2 className="text-[15px] font-medium text-ink">Known limits</h2>
+          <ul className="mt-3 grid gap-2 text-[14px] text-ink-subtle">
+            {data.limits.map((l, k) => <li key={k} className="pl-4 -indent-4">– {l}</li>)}
+          </ul>
         </div>
       )}
     </section>

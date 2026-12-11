@@ -18,7 +18,8 @@
     "daily": "node --env-file-if-exists=.env scripts/daily.js",
     "register": "node --env-file-if-exists=.env scripts/register.js",
     "check": "node --env-file-if-exists=.env scripts/check.js",
-    "build": "vite build --config web/vite.config.js && node scripts/stage-static.mjs",
+    "build": "node scripts/judges.mjs && vite build --config web/vite.config.js && node scripts/stage-static.mjs",
+    "judges": "node scripts/judges.mjs",
     "dev": "vite --config web/vite.config.js",
     "proof": "node scripts/proof.mjs",
     "scan": "node scripts/scan.mjs"
