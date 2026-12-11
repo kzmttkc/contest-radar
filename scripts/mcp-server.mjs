@@ -110,6 +110,17 @@ export const tools = [
       },
     },
   },
+  {
+    name: 'contest_gate',
+    description: 'Free and local (no network, no model). Parses contest text into Type (Hackathon, poidh, Bounty, Bug bounty, X / content contest, Video contest, Farm / arena, Grant / program, Puzzle, Other), Gate (Judged, Judged + reach, Issuer pick, First-valid, Leaderboard, Application), deadline as ISO date-time with timezone, prize, and eligibility limits (region, age, KYC, team size). Plain rules decide every field and quote the phrase it came from; anything the rules cannot settle is "unknown".',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'The contest post or rules as text' },
+      },
+      required: ['text'],
+    },
+  },
 ];
 
 export async function callTool(name, args = {}) {
@@ -170,6 +181,11 @@ export async function callTool(name, args = {}) {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) return { isError: true, content: [{ type: 'text', text: json.error || `verdict failed (${res.status})` }] };
     return { content: [{ type: 'text', text: `${JSON.stringify(json, null, 2)}\n` }] };
+  }
+
+  if (name === 'contest_gate') {
+    const { parseGate } = await import('../lib/gate.js');
+    return { content: [{ type: 'text', text: `${JSON.stringify(parseGate(requiredString(args.text, 'text')), null, 2)}\n` }] };
   }
 
   throw new Error(`Unknown tool: ${name}`);

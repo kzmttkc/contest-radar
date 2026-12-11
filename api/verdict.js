@@ -5,6 +5,7 @@
 // in USDC, USD₮ or USA₮ on Celo, same rails as /api/scan. A verdict costs us ~$0.003-0.006 in SERV credits.
 import { verdict } from "../lib/verdict.js";
 import { contestText } from "../lib/contest-text.js";
+import { parseGate } from "../lib/gate.js";
 
 export const config = { maxDuration: 120 };
 
@@ -71,7 +72,8 @@ export default async function handler(req, res) {
 
   try {
     const out = await verdict(text, { now: new Date() });
-    const result = { ...out, input: { url: url || null, source, chars: text.length }, payment, at: new Date().toISOString() };
+    // Rules-only parse of the same text (type, gate, deadline with timezone, prize, eligibility); no model involved.
+    const result = { ...out, gate: parseGate(text, { now: new Date() }), input: { url: url || null, source, chars: text.length }, payment, at: new Date().toISOString() };
     if (url && source !== "text") cache.set(url, { at: Date.now(), out: result });
     return res.status(200).json(result);
   } catch (e) {
