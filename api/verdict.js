@@ -1,7 +1,8 @@
 // POST /api/verdict  {"url": "https://x.com/.../status/..."}  or  {"text": "contest rules ..."}
 // -> ENTER / MAYBE / SKIP with one evidence-backed check per rule, reasoned by SERV Reasoning (OpenServ).
 //
-// Free for people trying it (small hourly allowance per instance); agents and heavy users pay $0.01 over x402
+// Free tier is OFF unless VERDICT_FREE_PER_HOUR is set. The counter lives in process memory, so each serverless
+// instance/cold start would get its own allowance; set it only knowing that. Agents and heavy users pay $0.01 over x402
 // in USDC, USD₮ or USA₮ on Celo, same rails as /api/scan. A verdict costs us ~$0.003-0.006 in SERV credits.
 import { verdict } from "../lib/verdict.js";
 import { contestText } from "../lib/contest-text.js";
@@ -10,7 +11,10 @@ import { modelGuard } from "../lib/llm.js";
 
 export const config = { maxDuration: 120 };
 
-const FREE_PER_HOUR = Number(process.env.VERDICT_FREE_PER_HOUR || 40);
+// Fail safe: unset, empty or invalid means 0 free calls, so every verdict needs the $0.01 x402 payment.
+// The count is per instance (no shared store), so a nonzero value is a per-instance allowance, not a global cap.
+const parsedFree = Number(process.env.VERDICT_FREE_PER_HOUR);
+const FREE_PER_HOUR = process.env.VERDICT_FREE_PER_HOUR?.trim() && Number.isFinite(parsedFree) ? Math.max(0, Math.floor(parsedFree)) : 0;
 let window = { start: Date.now(), used: 0 };
 const cache = new Map(); // url -> { at, out }, so the same link costs one SERV call per 30 min
 
