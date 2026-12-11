@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn, AGENT, BUY_PAYTO, EXPLORER, SCAN_USD, short, usd, daysLeft, ago } from "@/lib/utils";
+import EXAMPLE from "@/example-verdict.json";
 
 // Wallet and x402 code (viem, @x402/*) loads only when someone opens the paid scan.
 const wallet = () => import("@/lib/wallet");
@@ -556,71 +557,100 @@ function AgentView({ feed }) {
 // Verdict: "should I enter this one?" — SERV Reasoning applies the rulebook, plain code makes the call.
 
 const VERDICT_STYLE = {
-  ENTER: { label: "Enter", cls: "bg-[color-mix(in_srgb,var(--success)_18%,transparent)] text-[#5fd97a] border-[color-mix(in_srgb,var(--success)_45%,transparent)]" },
-  MAYBE: { label: "Maybe", cls: "bg-[color-mix(in_srgb,#e2b93b_14%,transparent)] text-[#f0cf6a] border-[color-mix(in_srgb,#e2b93b_40%,transparent)]" },
-  SKIP: { label: "Skip", cls: "bg-[color-mix(in_srgb,var(--urgent)_12%,transparent)] text-[#ff9b9b] border-[color-mix(in_srgb,var(--urgent)_40%,transparent)]" },
+  ENTER: { label: "Enter", text: "text-[#5fd97a]", bar: "border-l-[#27a644]" },
+  MAYBE: { label: "Maybe", text: "text-[#f0cf6a]", bar: "border-l-[#e2b93b]" },
+  SKIP: { label: "Skip", text: "text-[#ff9b9b]", bar: "border-l-[#eb5757]" },
 };
 
-function CheckIcon({ r }) {
-  if (r === "pass") return <Check className="size-3.5 text-[#5fd97a]" />;
-  if (r === "fail") return <XIcon className="size-3.5 text-[#ff9b9b]" />;
-  return <HelpCircle className="size-3.5 text-ink-tertiary" />;
+/** The one reason to show first: the model's one-line summary without its leading "Skip:" / "Enter:", else the code's rule. */
+function reasonOf(v) {
+  const s = String(v.summary || "").replace(/^\s*(enter|skip|maybe)\s*[:\-–—,.]\s*/i, "").trim();
+  const r = s || v.decided_by || "";
+  return r.charAt(0).toUpperCase() + r.slice(1);
 }
 
-function VerdictCard({ v, compact = false, onOpen }) {
+function CheckIcon({ r }) {
+  if (r === "pass") return <Check className="size-3.5 text-[#5fd97a]" aria-label="pass" />;
+  if (r === "fail") return <XIcon className="size-3.5 text-[#ff9b9b]" aria-label="fail" />;
+  return <HelpCircle className="size-3.5 text-ink-tertiary" aria-label="unknown" />;
+}
+
+function VerdictFacts({ v }) {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-ink-subtle">
+      <span>{v.prize_usd != null ? usd(v.prize_usd) : "prize ?"}</span>
+      <span>~{v.hours}h</span>
+      <span>{v.odds_pct}% odds</span>
+      <span className={v.ev_per_hour >= 10 ? "text-[#5fd97a]" : ""}>{v.ev_per_hour != null ? `$${v.ev_per_hour}/h EV` : "EV ?"}</span>
+      {v.deadline && <span>due {String(v.deadline).slice(0, 10)}</span>}
+    </div>
+  );
+}
+
+/** Full verdict: the decision and its one reason first, then the rule-by-rule details. */
+function VerdictCard({ v, example = false }) {
   const st = VERDICT_STYLE[v.verdict] || VERDICT_STYLE.MAYBE;
   return (
-    <div className="rounded-[10px] border border-hairline bg-surface-1">
-      <div className="flex flex-wrap items-start gap-3 p-4 sm:p-5">
-        <span className={cn("rounded-[8px] border px-3 py-1.5 font-mono text-[18px] font-semibold tracking-[-0.4px]", st.cls)}>{st.label}</span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-medium text-ink">{v.contest || "Contest"}</p>
-          <p className="mt-0.5 text-[14px] text-ink-subtle">{v.summary}</p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-ink-subtle">
-            <span>{v.prize_usd != null ? usd(v.prize_usd) : "prize ?"}</span>
-            <span>~{v.hours}h</span>
-            <span>{v.odds_pct}% odds</span>
-            <span className={v.ev_per_hour >= 10 ? "text-[#5fd97a]" : ""}>{v.ev_per_hour != null ? `$${v.ev_per_hour}/h EV` : "EV ?"}</span>
-            {v.deadline && <span>due {String(v.deadline).slice(0, 10)}</span>}
-          </div>
-        </div>
-        {compact && onOpen && <button onClick={onOpen} className="text-[12px] text-ink-subtle hover:text-ink">Why →</button>}
+    <article className="overflow-hidden rounded-[12px] border border-hairline bg-surface-1" aria-label={`Verdict: ${st.label}`}>
+      <div className={cn("border-l-4 px-5 py-6 sm:px-7 sm:py-7", st.bar)}>
+        <p className="text-[12px] text-ink-tertiary">{example ? "Example verdict" : "Verdict"}{v.contest ? ` · ${v.contest}` : ""}</p>
+        <p className={cn("mt-1 text-[44px] font-semibold leading-none tracking-[-1.5px] sm:text-[56px]", st.text)}>{st.label}</p>
+        <p className="mt-3 max-w-[52ch] text-[18px] leading-[1.45] text-ink sm:text-[20px]">{reasonOf(v)}</p>
+        <div className="mt-4"><VerdictFacts v={v} /></div>
       </div>
-      {!compact && (
-        <>
-          <ol className="divide-y divide-hairline border-t border-hairline">
-            {v.checks.map((c) => (
-              <li key={c.id} className="grid grid-cols-[20px_1fr] gap-x-3 gap-y-1 px-4 py-2.5 text-[13px] sm:grid-cols-[20px_150px_1fr] sm:px-5">
-                <span className="pt-0.5"><CheckIcon r={c.result} /></span>
-                <span className={cn("text-ink", c.hard && "font-medium")}>{c.label}{c.hard && <span className="ml-1 text-[11px] text-ink-tertiary">must</span>}</span>
-                <span className="col-start-2 min-w-0 break-words text-ink-subtle sm:col-start-3">
-                  {c.evidence && <span className="mr-1 rounded bg-surface-3 px-1 font-mono text-[12px] text-ink-muted">“{c.evidence}”</span>}
-                  {c.why}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-hairline px-4 py-3 text-[12px] text-ink-tertiary sm:px-5">
-            <span>Decided by code: {v.decided_by}</span>
-            {v.serv && <span>Reasoned on SERV · {v.serv.requested} · {v.serv.features.join(" + ")} · {(v.serv.ms / 1000).toFixed(1)}s{v.serv.usage ? ` · ${v.serv.usage.total_tokens} tokens` : ""}</span>}
-          </div>
-        </>
-      )}
+      <h3 className="border-t border-hairline px-5 pt-4 pb-1 text-[12px] font-medium text-ink-subtle sm:px-7">Rule by rule</h3>
+      <ol className="divide-y divide-hairline">
+        {v.checks.map((c) => (
+          <li key={c.id} className="grid grid-cols-[20px_1fr] gap-x-3 gap-y-1 px-5 py-2.5 text-[13px] sm:grid-cols-[20px_170px_1fr] sm:px-7">
+            <span className="pt-0.5"><CheckIcon r={c.result} /></span>
+            <span className={cn("text-ink", c.hard && "font-medium")}>{c.label}{c.hard && <span className="ml-1 text-[11px] text-ink-tertiary">must</span>}</span>
+            <span className="col-start-2 min-w-0 break-words text-ink-subtle sm:col-start-3">
+              {c.evidence && <span className="mr-1 rounded bg-surface-3 px-1 font-mono text-[12px] text-ink-muted">“{c.evidence}”</span>}
+              {c.why}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-hairline px-5 py-3 text-[12px] text-ink-tertiary sm:px-7">
+        <span>Decided by code: {v.decided_by}</span>
+        {v.serv && <span>Reasoned on SERV · {v.serv.requested} · {v.serv.features.join(" + ")} · {(v.serv.ms / 1000).toFixed(1)}s{v.serv.usage ? ` · ${v.serv.usage.total_tokens} tokens` : ""}</span>}
+        {example && <span>Example: checks filled in by hand from the post on {EXAMPLE.recorded_at}, decided by the same code. No model call.</span>}
+      </div>
+    </article>
+  );
+}
+
+/** One line per judged contest; opens to the full card. */
+function VerdictRow({ v, onOpen }) {
+  const st = VERDICT_STYLE[v.verdict] || VERDICT_STYLE.MAYBE;
+  return (
+    <div className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 rounded-[10px] border border-l-4 border-hairline bg-surface-1 p-4", st.bar)}>
+      <span className={cn("w-[56px] shrink-0 text-[17px] font-semibold", st.text)}>{st.label}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium text-ink">{v.contest || "Contest"}</p>
+        <p className="mt-0.5 text-[14px] text-ink-subtle">{reasonOf(v)}</p>
+        <div className="mt-2"><VerdictFacts v={v} /></div>
+      </div>
+      <button onClick={onOpen} className="text-[12px] text-ink-subtle hover:text-ink">Why →</button>
     </div>
   );
 }
 
 function VerdictView({ initialUrl = "" }) {
-  const [input, setInput] = useState(initialUrl);
+  const exampleUrl = EXAMPLE.contest.url;
+  const [input, setInput] = useState(initialUrl || exampleUrl);
   const [state, setState] = useState({ step: "idle" });
   const [examples, setExamples] = useState(null);
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState(-1);
   useEffect(() => { getJson("/feed/verdicts.json").then(setExamples).catch(() => setExamples({ items: [] })); }, []);
   useEffect(() => { if (initialUrl) { setInput(initialUrl); run(initialUrl); } }, [initialUrl]); // eslint-disable-line
+  const isExample = input.trim() === exampleUrl;
 
   async function run(value = input) {
     const v = String(value).trim();
     if (!v || state.step === "loading") return;
+    // The first-screen example is bundled, so trying it costs nothing.
+    if (v === exampleUrl) { setState({ step: "done", result: EXAMPLE.result, example: true }); return; }
     setState({ step: "loading" });
     try {
       const isUrl = /^https:\/\/\S+$/.test(v);
@@ -637,24 +667,44 @@ function VerdictView({ initialUrl = "" }) {
   const ex = examples?.items || [];
   const tally = ex.reduce((t, x) => ({ ...t, [x.verdict]: (t[x.verdict] || 0) + 1 }), {});
   return (
-    <section className="pt-14 pb-10 sm:pt-20">
-      <p className="eyebrow">Verdict · on SERV Reasoning</p>
-      <h1 className="display-md mt-3 max-w-[22ch]">Paste a contest. Get Enter or Skip.</h1>
+    <section className="pt-12 pb-10 sm:pt-16">
+      <p className="eyebrow">Verdict</p>
+      <h1 className="display-md mt-3 max-w-[22ch]">Should you enter this contest?</h1>
       <p className="mt-4 max-w-[60ch] text-[17px] text-ink-subtle">
-        Eight rules learned from 20+ real entries: still open, no scam, eligible, real prize, fair judging, not crowded, fits you, worth the hours. Each check quotes the line it rests on. The model reads; code makes the call.
+        Give it a contest link or the rules. It checks eight rules learned from 20+ real entries and answers Enter, Maybe or Skip, with the line each check rests on. A model reads the post; plain code makes the call.
       </p>
 
-      <form onSubmit={(e) => { e.preventDefault(); run(); }} className="mt-8 flex flex-col gap-2 sm:flex-row">
-        <Input placeholder="https://x.com/…/status/…  or paste the rules" value={input} onChange={(e) => setInput(e.target.value)} aria-label="Contest link or text" />
-        <Button type="submit" size="lg" disabled={state.step === "loading" || input.trim().length < 10}>
-          <Gavel /> {state.step === "loading" ? "Reasoning… ~20s" : "Get verdict"}
-        </Button>
-      </form>
-      <p className="mt-2 text-[12px] text-ink-tertiary">Free to try. Agents: POST /api/verdict, $0.01 over x402 on Celo when the free hour runs out.</p>
+      <div className="mt-8 rounded-[12px] border border-hairline p-4 sm:p-5">
+        {!initialUrl && (
+          <div className="mb-4">
+            <p className="text-[12px] font-medium text-ink-subtle">Example</p>
+            {EXAMPLE.builder.story.map((line, k) => <p key={k} className={cn("text-[15px] leading-[1.5]", k ? "text-ink-subtle" : "mt-1 text-ink")}>{line}</p>)}
+            <p className="mt-2 text-[13px] text-ink-subtle">
+              <a className="text-ink-muted underline hover:text-ink" href={exampleUrl} target="_blank" rel="noreferrer">{EXAMPLE.contest.title}</a>
+              {" "}· {EXAMPLE.contest.source} · {EXAMPLE.contest.prize_text} · closes {EXAMPLE.contest.deadline}
+            </p>
+          </div>
+        )}
+        <form onSubmit={(e) => { e.preventDefault(); run(); }} className="flex flex-col gap-2 sm:flex-row">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Contest link or text</span>
+            <Input placeholder="Paste your own contest: https://x.com/…/status/…  or the rules" value={input} onChange={(e) => setInput(e.target.value)} className={isExample ? "pr-20" : ""} />
+            {isExample && <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-surface-3 px-2 py-0.5 text-[11px] text-ink-subtle">example</span>}
+          </label>
+          <Button type="submit" size="lg" disabled={state.step === "loading" || input.trim().length < 10}>
+            <Gavel /> {state.step === "loading" ? "Reasoning… ~20s" : isExample ? "Get the example verdict" : "Get verdict"}
+          </Button>
+        </form>
+        <p className="mt-2 text-[12px] text-ink-tertiary">
+          {isExample
+            ? <>The example is bundled, so it is free and instant. <button type="button" className="underline hover:text-ink" onClick={() => { setInput(""); setState({ step: "idle" }); }}>Clear it</button> to paste your own contest.</>
+            : "Free to try. Agents: POST /api/verdict, $0.01 over x402 on Celo when the free hour runs out."}
+        </p>
+      </div>
 
       {state.step === "loading" && <p role="status" className="mt-4 text-[14px] text-ink-subtle">Reading the contest and checking it against the eight rules. This takes about 20 seconds.</p>}
       {state.step === "error" && <ErrorNote className="mt-4">{state.message}</ErrorNote>}
-      {state.step === "done" && <div className="mt-6"><VerdictCard v={state.result} /></div>}
+      {state.step === "done" && <div className="mt-6" aria-live="polite"><VerdictCard v={state.result} example={state.example} /></div>}
 
       {ex.length > 0 && (
         <div className="mt-12">
@@ -663,7 +713,7 @@ function VerdictView({ initialUrl = "" }) {
             <span className="font-mono text-[12px] text-ink-subtle">{tally.ENTER || 0} enter · {tally.MAYBE || 0} maybe · {tally.SKIP || 0} skip</span>
           </div>
           <div className="grid gap-3">
-            {ex.map((v, k) => <VerdictCard key={k} v={v} compact={open !== k} onOpen={() => setOpen(k)} />)}
+            {ex.map((v, k) => (open === k ? <VerdictCard key={k} v={v} /> : <VerdictRow key={k} v={v} onOpen={() => setOpen(k)} />))}
           </div>
         </div>
       )}
