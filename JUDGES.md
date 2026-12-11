@@ -15,7 +15,7 @@ Every claim in the README, with the code line, test or Celo transaction that pro
 | Selling | Personal scans are sold over x402 and self-settled by the agent with its attribution tag | [lib/seller.js:88](lib/seller.js#L88)<br>test [`rejects a lower amount, another recipient, or an unknown token before touching the chain`](test/seller.test.mjs#L18)<br>[scan sale settlement (our own test wallet) · 0x1c33cb15…](https://celo.blockscout.com/tx/0x1c33cb15e5c300008c75f536e0e7d3975ab9c37221ad904ed97d2d7b2c0a563e) |
 | Onchain identity | ERC-8004 agentId 10034 on Celo | [registration · 0x62b225b1…](https://celo.blockscout.com/tx/0x62b225b16d2e7bce4a2b4dfb8d7c59e2f9c8a5e00d23dfe30bc848f1f16d19b7)<br>[lib/config.js:36](lib/config.js#L36) |
 | Onchain identity | Every agent transaction carries ERC-8021 tag celo_683ee8609385 and pays gas in USDC (fee abstraction) | [lib/config.js:9](lib/config.js#L9)<br>[lib/chain.js:74](lib/chain.js#L74) |
-| Onchain identity | The daily feed is anchored: keccak256(feed/latest.json) as calldata of a tagged self-transaction | [scripts/daily.js:39](scripts/daily.js#L39)<br>[anchor, 4 Nov 2026 · 0x9add2a65…](https://celo.blockscout.com/tx/0x9add2a656737cdb1928eb20671ec7f3a65cc6e111f8ee312102f84baa3a6cb44) |
+| Onchain identity | The daily feed is anchored: keccak256(feed/latest.json) as calldata of a tagged self-transaction | [scripts/daily.js:39](scripts/daily.js#L39)<br>[latest anchor, 2026-11-04 04:03 UTC · 0x9add2a65…](https://celo.blockscout.com/tx/0x9add2a656737cdb1928eb20671ec7f3a65cc6e111f8ee312102f84baa3a6cb44) |
 | Ranking | Scoring is plain code; scams asking for keys or seed phrases are scored avoid and dropped | [scripts/scoring.mjs:24](scripts/scoring.mjs#L24)<br>test [`scams are scored as avoid and dropped`](test/rank.test.mjs#L45)<br>test [`closed opportunities are dropped`](test/rank.test.mjs#L51) |
 | Ranking | Rules pages are read in one browser session and can update deadline/prize or drop a closed contest | [lib/rules.js:110](lib/rules.js#L110)<br>test [`rules page updates deadline and prize, drops closed contests, ignores non-rules pages`](test/rules.test.mjs#L38)<br>test [`checkRules reads pages in one browser session, closes it, and applies the model's reading`](test/rules.test.mjs#L61) |
 | Gate parser | Contest text -> Type, Gate, ISO deadline with timezone, prize, eligibility; rules decide, a model may only explain | [lib/gate.js:202](lib/gate.js#L202)<br>test [`a model may explain but cannot change a field`](test/gate.test.mjs#L164)<br>test [`vague teaser: everything unknown rather than guessed`](test/gate.test.mjs#L141) |
@@ -23,8 +23,8 @@ Every claim in the README, with the code line, test or Celo transaction that pro
 
 ## Known limits
 
-- Independent paying users: 0. PROOF.md lists 1 paid scan, all from our own test wallet.
-- Paid calls in PROOF.md: 46 ($0.223). They all fall on 2 days, so this is a working pipeline, not sustained usage.
+- Independent paying users: 0. PROOF.md lists 1 paid scan, none of them from an independent buyer (PROOF.md marks each payer).
+- Paid calls in PROOF.md: 46 ($0.223) over 2 days. They are the agent's own daily runs and test runs buying data, not demand from users.
 - A personal scan sells for $0.01 and costs the agent about $0.014 in buy + Agent402 calls (README), so each sale loses money at launch price.
 - The spending cap is in-process (lib/spend.js), not a contract. Each serverless instance and each daily run has its own cap, and a restart resets it. The wallet float is kept small on purpose.
 - The DeepSeek cost is a worst-case estimate made before the call, then the usage-based cost reported after it. DeepSeek bills off-chain, so those calls have no onchain receipt.

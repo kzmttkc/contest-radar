@@ -255,7 +255,7 @@
         },
         {
           "kind": "tx",
-          "label": "anchor, 4 Nov 2026 · 0x9add2a65…",
+          "label": "latest anchor, 2026-11-04 04:03 UTC · 0x9add2a65…",
           "href": "https://celo.blockscout.com/tx/0x9add2a656737cdb1928eb20671ec7f3a65cc6e111f8ee312102f84baa3a6cb44",
           "hash": "0x9add2a656737cdb1928eb20671ec7f3a65cc6e111f8ee312102f84baa3a6cb44"
         }
@@ -355,8 +355,8 @@
     }
   ],
   "limits": [
-    "Independent paying users: 0. PROOF.md lists 1 paid scan, all from our own test wallet.",
-    "Paid calls in PROOF.md: 46 ($0.223). They all fall on 2 days, so this is a working pipeline, not sustained usage.",
+    "Independent paying users: 0. PROOF.md lists 1 paid scan, none of them from an independent buyer (PROOF.md marks each payer).",
+    "Paid calls in PROOF.md: 46 ($0.223) over 2 days. They are the agent's own daily runs and test runs buying data, not demand from users.",
     "A personal scan sells for $0.01 and costs the agent about $0.014 in buy + Agent402 calls (README), so each sale loses money at launch price.",
     "The spending cap is in-process (lib/spend.js), not a contract. Each serverless instance and each daily run has its own cap, and a restart resets it. The wallet float is kept small on purpose.",
     "The DeepSeek cost is a worst-case estimate made before the call, then the usage-based cost reported after it. DeepSeek bills off-chain, so those calls have no onchain receipt.",

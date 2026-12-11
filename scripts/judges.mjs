@@ -108,7 +108,8 @@ export const CLAIMS = [
     claim: "The daily feed is anchored: keccak256(feed/latest.json) as calldata of a tagged self-transaction",
     proofs: [
       { code: "scripts/daily.js", find: "const digest = keccak256(" },
-      { tx: "0x9add2a656737cdb1928eb20671ec7f3a65cc6e111f8ee312102f84baa3a6cb44", label: "anchor, 4 Nov 2026" },
+      // PROOF.md keeps only recent anchors, so use whichever anchor is newest in the current PROOF.md.
+      { latestAnchor: true },
     ],
   },
   {
@@ -152,8 +153,8 @@ export const CLAIMS = [
 // Measured, not hoped. Numbers come from PROOF.md (parsed below) or from this repo's tests.
 const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
 export const LIMITS = [
-  (p) => `Independent paying users: ${p.independent}. PROOF.md lists ${n(p.scanSales, "paid scan")}${p.independent === 0 && p.scanSales ? ", all from our own test wallet" : ""}.`,
-  (p) => `Paid calls in PROOF.md: ${p.paidCalls} (${p.paidUsd}). They all fall on ${n(p.days, "day")}, so this is a working pipeline, not sustained usage.`,
+  (p) => `Independent paying users: ${p.independent}. PROOF.md lists ${n(p.scanSales, "paid scan")}${p.independent === 0 && p.scanSales ? ", none of them from an independent buyer (PROOF.md marks each payer)" : ""}.`,
+  (p) => `Paid calls in PROOF.md: ${p.paidCalls} (${p.paidUsd}) over ${n(p.days, "day")}. They are the agent's own daily runs and test runs buying data, not demand from users.`,
   () => "A personal scan sells for $0.01 and costs the agent about $0.014 in buy + Agent402 calls (README), so each sale loses money at launch price.",
   () => "The spending cap is in-process (lib/spend.js), not a contract. Each serverless instance and each daily run has its own cap, and a restart resets it. The wallet float is kept small on purpose.",
   () => "The DeepSeek cost is a worst-case estimate made before the call, then the usage-based cost reported after it. DeepSeek bills off-chain, so those calls have no onchain receipt.",
@@ -209,6 +210,12 @@ export function buildJudges({ readme = readFileSync("README.md", "utf8"), proof 
         if (!m) throw new Error(`judges: tx ${p.tx} has no link in PROOF.md or README.md; never invent one`);
         return { kind: "tx", label: `${p.label} · ${p.tx.slice(0, 10)}…`, href: m[1], hash: p.tx };
       }
+      if (p.latestAnchor) {
+        const sec = proof.split(/^## Daily onchain anchors/m)[1] || "";
+        const m = /^- ([^:]+:\d\d[^:]*): \[[^\]]*\]\((https:\/\/[^)\s]*\/tx\/(0x[0-9a-f]{64}))\)/im.exec(sec);
+        if (!m) throw new Error("judges: no anchor link in PROOF.md's Daily onchain anchors section");
+        return { kind: "tx", label: `latest anchor, ${m[1].trim()} · ${m[3].slice(0, 10)}…`, href: m[2], hash: m[3] };
+      }
       throw new Error("judges: unknown proof kind");
     }),
   }));
@@ -222,7 +229,7 @@ export function toMarkdown(j) {
   return out.join("\n");
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const j = buildJudges();
   writeFileSync("public/judges.json", JSON.stringify(j, null, 2) + "\n");
   writeFileSync("JUDGES.md", toMarkdown(j));
