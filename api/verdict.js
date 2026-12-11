@@ -38,9 +38,10 @@ async function paid(req, res) {
   const { agent } = await import("../lib/chain.js");
   const { send402, verifyPayment, settlePayment } = await import("../lib/seller.js");
   let payTo;
-  try { payTo = agent().account.address; } catch { return { blocked: fail(res, 503, "free verdicts are used up this hour and payments are not configured") }; }
+  try { payTo = agent().account.address; } catch { return { blocked: fail(res, 503, "verdict payments are not configured") }; }
   const header = req.headers["payment-signature"] || req.headers["x-payment"];
-  if (!header) return { blocked: send402(res, payTo, "free verdicts are used up this hour; pay $0.01 to continue", "verdict") };
+  const why = FREE_PER_HOUR > 0 ? "free verdicts are used up this hour; pay $0.01 to continue" : "a verdict costs $0.01; pay over x402 to continue";
+  if (!header) return { blocked: send402(res, payTo, why, "verdict") };
   const v = await verifyPayment(header, payTo);
   if (!v.ok) return { blocked: send402(res, payTo, v.reason, "verdict") };
   const s = await settlePayment(v, res);

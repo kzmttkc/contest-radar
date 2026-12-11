@@ -656,7 +656,7 @@ function VerdictView({ initialUrl = "" }) {
       const isUrl = /^https:\/\/\S+$/.test(v);
       const r = await fetch("/api/verdict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isUrl ? { url: v } : { text: v }) });
       const body = await r.json().catch(() => ({}));
-      if (r.status === 402) throw new Error("Free verdicts are used up for this hour. Agents can pay $0.01 over x402 at /api/verdict.");
+      if (r.status === 402) throw new Error("A verdict costs $0.01, paid over x402. Agents can pay at /api/verdict.");
       if (!r.ok) throw new Error(body.error || `Verdict failed (${r.status})`);
       setState({ step: "done", result: body });
     } catch (e) {
@@ -698,7 +698,7 @@ function VerdictView({ initialUrl = "" }) {
         <p className="mt-2 text-[12px] text-ink-tertiary">
           {isExample
             ? <>The example is bundled, so it is free and instant. <button type="button" className="underline hover:text-ink" onClick={() => { setInput(""); setState({ step: "idle" }); }}>Clear it</button> to paste your own contest.</>
-            : "Free to try. Agents: POST /api/verdict, $0.01 over x402 on Celo when the free hour runs out."}
+            : "A verdict costs $0.01, paid over x402 on Celo. Agents: POST /api/verdict."}
         </p>
       </div>
 

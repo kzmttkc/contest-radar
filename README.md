@@ -40,7 +40,7 @@ The new **Verdict** agent answers it with SERV Reasoning:
 
 Each rule carries the real entry it was learned from (see `RULES` in [`lib/verdict.js`](lib/verdict.js)), so the rulebook is the feedback loop: a new result becomes a new or tightened rule.
 
-**Revenue:** free to try for people; agents and heavy users pay **$0.01 per verdict over x402** (USDC, USD₮ or USA₮ on Celo), on the same self-settling rails as the paid scan. A verdict costs about $0.003–0.006 in SERV credits at `gpt-5.4-mini` prices.
+**Revenue:** each verdict costs **$0.01, paid over x402** (USDC, USD₮ or USA₮ on Celo), on the same self-settling rails as the paid scan. A verdict costs about $0.003–0.006 in SERV credits at `gpt-5.4-mini` prices.
 
 ```bash
 curl -X POST https://contest-radar-celo.vercel.app/api/verdict \

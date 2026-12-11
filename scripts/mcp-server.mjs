@@ -101,7 +101,7 @@ export const tools = [
   },
   {
     name: 'contest_verdict',
-    description: 'Should I enter this contest? Reads one contest or bounty (X post link, rules page link, or pasted text) and returns ENTER / MAYBE / SKIP with one evidence-quoted check per rule (open, safe, eligible, prize, judging, crowd, fit, EV per hour). Reasoned on OpenServ SERV Reasoning; the final call is plain code. Free hourly allowance, then $0.01 over x402.',
+    description: 'Should I enter this contest? Reads one contest or bounty (X post link, rules page link, or pasted text) and returns ENTER / MAYBE / SKIP with one evidence-quoted check per rule (open, safe, eligible, prize, judging, crowd, fit, EV per hour). Reasoned on OpenServ SERV Reasoning; the final call is plain code. Costs $0.01, paid over x402.',
     inputSchema: {
       type: 'object',
       properties: {
