@@ -153,6 +153,8 @@ Every model call and every payment goes through one function, `charge()` in [`li
 | `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` | Model id (default `deepseek-chat`) and endpoint. |
 | `MAX_PER_RUN_ATOMIC` | Run budget in micro-USD (default $0.08, never above $0.10). |
 | `MODEL_MAX_PER_HOUR_MICRO` | Model budget per server process per clock hour (default $1, never above $5). `/api/verdict` refuses before taking payment when it is used up. |
+| `VET402_API_KEY` | Optional. When set, a paid buy call checks vet402 before the payment is signed. When unset, payment is unchanged. |
+| `VET402_BASE_URL` | Optional vet402 API base for that check. Defaults to `https://vet402.com/api/v1`. |
 
 ### Gate parser
 
